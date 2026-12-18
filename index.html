@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Entreno y Nutrición</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1720"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#eef1f4;--fg:#14202b;--mu:#5d6b78;--cd:#fff;--bd:#d5dbe1;--ac:#0b7a75;--ok:#2f9e44;--wa:#c2410c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1720;--fg:#e8eaed;--mu:#9aa7b3;--cd:#17212c;--bd:#2a3744;--ac:#5eead4;--ok:#69db7c;--wa:#fb923c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1720;--fg:#e8eaed;--mu:#9aa7b3;--cd:#17212c;--bd:#2a3744;--ac:#5eead4;--ok:#69db7c;--wa:#fb923c;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+main{max-width:640px;margin:0 auto;padding:12px}h1{font-size:22px;margin:4px 0 10px}h2{font-size:15px;margin:16px 0 6px;color:var(--mu);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}.mu{color:var(--mu);font-size:13px}
+button,input,select{font:inherit;color:inherit}input,select{background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:9px;min-width:0}
+input[type=number]{width:78px;font-variant-numeric:tabular-nums}input[type=checkbox]{width:26px;height:26px;accent-color:var(--ok)}
+button{background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;cursor:pointer}button.on,.pill.on{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}.card b{font-weight:600}.rx{color:var(--ac);font-weight:600}
+.set{display:flex;gap:8px;align-items:center;margin:6px 0}.set>span{width:18px;color:var(--mu)}.hint{font-size:13px;color:var(--mu)}
+.tot{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}.tot div{background:var(--cd);border:1px solid var(--bd);border-radius:10px;padding:8px 2px}.tot b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.tot span{font-size:12px;color:var(--mu)}
+.it{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}.rev{color:var(--wa);font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--cd);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}nav button{flex:1;border:0;background:none;padding:12px 4px;font-weight:600}nav button.on{background:none;color:var(--ac);border-top:3px solid var(--ac);border-radius:0}
+#ts{position:fixed;left:12px;right:12px;bottom:84px;background:var(--fg);color:var(--bg);padding:10px 12px;border-radius:8px;display:none}.w{width:100%}
+.dim{opacity:.55}.rl summary{list-style:none;cursor:pointer;color:var(--mu);font-size:13px;margin-top:8px}.rl summary::-webkit-details-marker{display:none}.rl summary::before{content:"+ ";font-weight:700;color:var(--ac)}.rl[open] summary::before{content:"− "}.rl div{font-size:13px;margin-top:4px;padding:8px;background:var(--bg);border-radius:8px}label.set{gap:10px}
+</style></head><body><main id="app"></main><div id="ts"></div>
+<nav><button data-a="tab" data-v="t">Entrenamiento</button><button data-a="tab" data-v="n">Nutrición</button><button data-a="tab" data-v="m">Más</button></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),$=q=>document.querySelector(q),pad=n=>String(n).padStart(2,"0");
+const td=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const KEY="entreno-nutricion-v1",MEALS=["Desayuno","Almuerzo","Merienda","Cena","Colacion","Otro"];
+const NEW={"plans":{"A":[["Entrada","Movilidad dinámica","4-5 min","4-5 min","4-5 min","4-5 min","Sin rangos dolorosos"],["Control","Dead bug cruzado","2 x 6/lado","2 x 8/lado","2 x 8/lado","1 x 6/lado","Calidad de movimiento, no fallo"],["Control","Transferencia en apoyo elevado / Bear Hold adaptado","2 x 15 s","2 x 20 s","2 x 20 s si tolera","1 x 15 s","No apoyar muñeca u hombro con dolor"],["Pot. Opcional","Sentarse y levantarse con subida ágil","2 x 4","2 x 4-5","2 x 5 si tolera","Omitir","Sin salto, sin dolor inguinal, antes de fuerza"],["A1","Dominadas","3 x 5 | RPE 6","3 x 6 o +1 rep/serie | RPE 7","3 x 8 si tolera | RPE 7-8","2 x 5 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 8 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 5 reps. Asistir si necesario; hombro sin dolor."],["A2","Press pecho mancuernas","3 x 8 | RPE 6","3 x 9 o +1 rep/serie | RPE 7","3 x 10 si tolera | RPE 7-8","2 x 8 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 10 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 8 reps. Agarre neutro y amplitud tolerada; no forzar hombro/muñeca."],["B1","Sentadilla goblet","3 x 8 | RPE 6","3 x 9 o +1 rep/serie | RPE 7","3 x 10 si tolera | RPE 7-8","2 x 8 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 10 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 8 reps. Profundidad sin dolor inguinal."],["B2","Peso muerto rumano","3 x 8 | RPE 6","3 x 9 o +1 rep/serie | RPE 7","3 x 10 si tolera | RPE 7-8","2 x 8 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 10 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 8 reps. Bisagra y amplitud controladas."],["C1","Remo polea","3 x 10 | RPE 6","3 x 11 o +1 rep/serie | RPE 7","3 x 12 si tolera | RPE 7-8","2 x 10 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 12 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 10 reps. Control escapular."],["C2","Plancha antebrazos","2 x 25 s","2 x 35 s","2 x 40 s","1 x 25 s","Progresar tiempo solo si técnica estable y sin dolor"],["Salida","Equilibrio unilateral con alcance","2 x 5/lado","2 x 6/lado","2 x 6/lado","1 x 5/lado","Sin dolor de cadera"],["Opcional","Challenge dominadas + flexiones","Omitir","Solo si buena recuperación","Sustituir series, no sumar","Omitir","Priorizar fuerza principal"]],"B":[["Entrada","Movilidad dinámica","4-5 min","4-5 min","4-5 min","4-5 min","Sin dolor"],["Control","Marcha cruzada con pausa","2 x 30 s","2 x 35 s","2 x 40 s","1 x 30 s","Sin impacto"],["Control","Equilibrio unilateral con alcance","2 x 5/lado","2 x 6/lado","2 x 6/lado","1 x 5/lado","Sin dolor inguinal"],["Pot. Opcional","Step-up bajo con subida ágil","2 x 4/lado","2 x 4/lado","2 x 5/lado","Omitir","No duplicar fatiga del step-up de fuerza; sin dolor de cadera"],["A1","Remo unilateral","3 x 8 | RPE 6","3 x 9 o +1 rep/serie | RPE 7","3 x 12 si tolera | RPE 7-8","2 x 8 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 12 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 8 reps. Evitar torsión lumbar."],["A2","Flexiones elevadas agarre neutro","3 x 8 | RPE 6","3 x 9 o +1 rep/serie | RPE 7","3 x 12 si tolera | RPE 7-8","2 x 8 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 12 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 8 reps. Progresar reps y luego bajar altura; muñeca/hombro sin dolor."],["B1","Step-up","3 x 8 | RPE 6","3 x 9 o +1 rep/serie | RPE 7","3 x 10 si tolera | RPE 7-8","2 x 8 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 10 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 8 reps. Altura baja, sin dolor inguinal."],["B2","Hip thrust","3 x 10 | RPE 6","3 x 11 o +1 rep/serie | RPE 7","3 x 12 si tolera | RPE 7-8","2 x 10 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 12 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 10 reps. Sin dolor de cadera."],["C1","Jalón neutro","3 x 10 | RPE 6","3 x 11 o +1 rep/serie | RPE 7","3 x 12 si tolera | RPE 7-8","2 x 10 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 12 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 10 reps. Control escapular."],["Salida","Reacción visual con pasos cortos","3 x 15 s","3 x 20 s","3 x 20 s","2 x 15 s","Sin giros bruscos"],["Opcional","Hollow adaptado","2 x 15 s","2 x 20 s","2 x 25 s","Omitir","Cambiar por dead bug si molesta ingle"]],"C":[["Entrada","Movilidad activa","5 min","5 min","5 min","5 min","Sin dolor"],["Hab","Beast prep elevado / Bear hold adaptado","2 x 15 s","2 x 20 s","2 x 20 s","1 x 15 s","Solo si muñeca y hombro toleran; sino marcha cruzada"],["Hab","Pasos laterales / Ape Walk adaptado","2 x 20 s de pie","2 x 25 s","Rango corto si tolera","1 x 20 s","Sin flexión profunda dolorosa"],["Hab","Rotación torácica / Beast Reach adaptado","2 x 5/lado de pie","2 x 6/lado","Apoyo elevado si tolera","1 x 5/lado","No forzar muñeca/hombro"],["Hab","Equilibrio + reacción","2 x 30 s + 2 x 15 s","2 x 35 s + 2 x 20 s","2 x 40 s + 2 x 20 s","1 x 30 s","Elegir 1-2 habilidades, no hacerlas todas"],["A1","Remo anillas","3 x 8 | RPE 6","3 x 9 o +1 rep/serie | RPE 7","3 x 12 si tolera | RPE 7-8","2 x 8 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 12 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 8 reps. Aumentar inclinación solo con hombro estable."],["A2","Flexiones elevadas","3 x 8 | RPE 6","3 x 9 o +1 rep/serie | RPE 7","3 x 12 si tolera | RPE 7-8","2 x 8 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 12 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 8 reps. Agarre neutro y sin dolor."],["B1","Goblet liviana","3 x 8 | RPE 6","3 x 9 o +1 rep/serie | RPE 7","3 x 10 si tolera | RPE 7-8","2 x 8 | RPE 5-6","Doble progresión: mantener kg hasta completar 3 x 10 con técnica, RPE <=8 y sin agravamiento 24-48 h; luego subir carga mínima y volver a 8 reps. Profundidad tolerada."],["B2","Dead bug","2 x 8/lado","2 x 9/lado","2 x 10/lado","1 x 8/lado","Control antes de volumen"],["Salida","Movilidad suave","5 min","5 min","5 min","3 min","Sin dolor"],["Futuro","Crab, crocodile, handstand, fondos anillas","Pospuestos","Pospuestos","Pospuestos","Pospuestos","Solo tras evaluación/tolerancia; no progresión automática"]]},"wl":["Semana 1: adaptación","Semana 2: progresión","Semana 3: estímulo","Semana 4: descarga flexible"],"guide":[["Método","Doble progresión: aumentar repeticiones dentro del rango antes de subir kg; tras subir kg volver al mínimo del rango."],["Semana 1","Adaptación: RPE ~6, establecer carga real y técnica. No se asignan kg sin medición."],["Semana 2","Progresión: intentar +1 repetición por serie o carga mínima solo si ya se alcanzó el techo del rango y recuperación favorable. RPE ~7."],["Semana 3","Estímulo: buscar extremo alto del rango con técnica, RPE 7-8. Si no se logra, repetir carga/reps previas."],["Semana 4","Descarga sugerida: 2 series en vez de 3 (reducción aproximada 33%) y RPE 5-6; no es obligatoria por calendario."],["Descarga flexible","Adelantar si sueño deficiente, fatiga acumulada, pádel exigente o síntomas. Posponer si recuperación y progreso sostenidos; reevaluar por bloque."],["Ciclo","Semanas representan exposiciones orientativas de cada sesión A/B, no fechas rígidas. Continuar A/B, C opcional según ciclo laboral de 42 días."],["Ajuste","Antes de entrenar revisar sueño, energía, dolor actual y respuesta 24-48 h. Si dolor agudo, detener; si empeora, evaluar."],["RPE","6 ~ 4 repeticiones en reserva; 7 ~ 3; 8 ~ 2. No entrenar al fallo en etapa inicial."],["Habilidades","Priorizar calidad, 1-2 movimientos de 8-12 min en calentamiento; no aplicar doble progresión de kg a Animal Flow."],["Potencia","Opcional, breve y sin impacto al inicio, después de calentar y antes de fuerza. Omitir con fatiga o dolor."],["Biseries","A1+A2 y B1+B2 solo si técnica estable; descansar 60-120 s o más según esfuerzo."],["Rehabilitación","Ejercicios escapulares/neurodinamia según indicaciones profesionales vigentes; no confundir con rutina de fuerza."],["Registro simple","Sin hojas adicionales de capacidades. Usar Entrenamientos (carga, RPE, dolor, observaciones) y Bienestar existentes."],["Nutrición","Conservar hojas de alimentación y fórmulas originales; valores nutricionales orientativos."]]};
+// nombre|unidad|porción base|kcal|prot|carbo|grasa|azúcar (valores de referencia, verificar con etiqueta)
+const FD=`Huevo entero|unidad|1|72|6.3|0.4|4.8|
+Pan de molde|rodaja|1|80|2.8|14.5|1.1|
+Yogur natural|g|100|63|3.5|4.7|3.3|
+Yogur griego natural|g|100|97|9|3.5|5|
+Carne vacuna magra cocida|g|100|210|29|0|9|
+Pollo pechuga cocida|g|100|165|31|0|3.6|
+Arroz blanco cocido|g|100|130|2.7|28.2|0.3|
+Pasta cocida|g|100|158|5.8|30.9|0.9|
+Salsa de tomate|g|100|40|1.5|8|0.5|
+Crema de leche|g|100|340|2|3|36|
+Aceite de oliva|g|100|884|0|0|100|
+Banana|g|100|89|1.1|22.8|0.3|
+Avena|g|100|389|16.9|66.3|6.9|
+Leche entera|ml|100|61|3.2|4.8|3.3|
+Queso fresco|g|100|260|18|3|20|
+Manzana|g|100|52|0.3|13.8|0.2|10.4
+Papa hervida|g|100|87|1.9|20.1|0.1|0.9
+Batata hervida|g|100|90|2|20.7|0.2|6.5
+Tomate|g|100|18|0.9|3.9|0.2|2.6
+Lechuga|g|100|15|1.4|2.9|0.2|0.8
+Zanahoria|g|100|41|0.9|9.6|0.2|4.7
+Brocoli hervido|g|100|35|2.4|7.2|0.4|1.4
+Espinaca cocida|g|100|23|3|3.8|0.3|0.4
+Palta|g|100|160|2|8.5|14.7|0.7
+Lentejas cocidas|g|100|116|9|20.1|0.4|1.8
+Garbanzos cocidos|g|100|164|8.9|27.4|2.6|4.8
+Porotos negros cocidos|g|100|132|8.9|23.7|0.5|0.3
+Atun al natural|g|100|116|26|0|1|0
+Salmon cocido|g|100|206|22|0|12|0
+Carne picada magra cocida|g|100|250|26|0|15|0
+Jamon cocido|g|100|110|17|1.5|4|1
+Queso cremoso|g|100|300|20|2|23|1
+Queso rallado|g|100|390|36|2|27|0.5
+Ricota|g|100|174|11|3|13|0.3
+Leche descremada|ml|100|35|3.4|5|0.1|5
+Yogur con frutas|g|100|90|3.3|15|2|14
+Pan frances|g|100|270|9|55|1|3
+Tostada integral|rodaja|1|70|3|12|1|1.5
+Galletitas de agua|unidad|1|18|0.4|3.2|0.4|0.1
+Fideos secos|g|100|350|12|72|1.5|3
+Quinoa cocida|g|100|120|4.4|21.3|1.9|0.9
+Almendras|g|100|579|21|22|50|4
+Nueces|g|100|654|15|14|65|2.6
+Mani|g|100|567|26|16|49|4
+Manteca|g|100|717|0.9|0.1|81|0.1
+Miel|g|100|304|0.3|82|0|82
+Azucar|g|100|387|0|100|0|100
+Mermelada|g|100|250|0.4|62|0.1|48
+Dulce de leche|g|100|315|6.8|55|7|55
+Whey protein|scoop|1|120|24|3|1.5|2
+Gaseosa|ml|100|42|0|10.6|0|10.6
+Chocolate negro|g|100|546|5|60|31|48
+Barra de cereal|unidad|1|100|1.5|19|2.5|8`;
+const mk=t=>t.trim().split("\n").map(l=>l.split("|"));
+const mkMeso=(id,name)=>({id,name,plans:JSON.parse(JSON.stringify(NEW.plans)),wl:NEW.wl,guide:NEW.guide});
+const fresh=()=>{
+return{v:2,act:1,seq:1,mesos:[mkMeso(1,"Mesociclo 1")],sess:{},eat:[],foods:mk(FD).map(a=>({n:a[0],u:a[1],b:+a[2],k:+a[3],p:+a[4],c:+a[5],g:+a[6],s:a[7]?+a[7]:null}))}};
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!S||!S.mesos)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("No se pudo guardar: sin espacio")}};
+const cur=()=>S.mesos.find(m=>m.id===S.act)||S.mesos[0];
+if(S.v!==2){S.mesos.forEach(m=>{for(const p in m.plans)m.plans[p]=m.plans[p].map(r=>[r[1],r[0],r[2],r[3],r[4],r[5],""]);m.name+=" (formato anterior)";delete m.ch});const id=++S.seq;S.mesos.push(mkMeso(id,"Mesociclo "+(S.mesos.length+1)));S.act=id;S.v=2;save()}
+let tab="t",plan="A",wk=1,day=td(),meal="Desayuno",ask=0,showRules=false;
+function toast(t){const e=$("#ts");e.textContent=t;e.style.display="block";setTimeout(()=>e.style.display="none",3200)}
+const wkFor=p=>Math.min(4,new Set(Object.values(S.sess).filter(e=>e.m===cur().id&&e.pl===p&&e.d<day&&e.sets.some(s=>s.k||s.r||s.ok)).map(e=>e.d)).size+1);
+function suggest(){const L=Object.values(S.sess).filter(e=>e.m===cur().id).sort((a,b)=>b.d.localeCompare(a.d));if(L[0])plan="ABC"["ABC".indexOf(L[0].pl)+1]||"A";wk=wkFor(plan)}suggest();
+const ent=k=>{const[m,d,ex]=k.split("|");return S.sess[k]||(S.sess[k]={m:+m,d,pl:plan,wk,ex,sets:[],rpe:"",d1:"",d2:"",obs:""})};
+function last(ex){const l=Object.values(S.sess).filter(e=>e.ex===ex&&e.d<day&&e.sets.some(s=>s.k||s.r)).sort((a,b)=>b.d.localeCompare(a.d))[0];return l?"Última vez ("+l.d.slice(5)+"): "+l.sets.filter(s=>s.k||s.r).map(s=>(s.k||"-")+" kg × "+(s.r||"-")).join(", "):""}
+const BN={"Pot. Opcional":"Potencia (opcional)",Hab:"Habilidades"},STR=/^[A-C]\d$/;
+function rT(){const m=cur(),W=m.wl||[];let h=`<h1>Entrenamiento</h1><div class="row">${[..."ABC"].map(p=>`<button class="pill ${p==plan?"on":""}" data-a="plan" data-v="${p}">Día ${p}</button>`).join("")}</div><div class="row">${[1,2,3,4].map(w=>`<button class="pill ${w==wk?"on":""}" data-a="wk" data-v="${w}">Sem ${w}</button>`).join("")}</div><div class="row"><input type="date" id="day" value="${day}"><button data-a="rules">${showRules?"Ocultar reglas":"Ver reglas"}</button></div><div class="mu">${E(W[wk-1]||"")} · ${E(m.name)}</div>`,g="";
+(m.plans[plan]||[]).forEach(x=>{const st=STR.test(x[0]),gk=st?x[0][0]:x[0];if(gk!==g){g=gk;h+=`<h2>${st?"Fuerza · Biserie "+gk:E(BN[gk]||gk)}</h2>`}
+const pr=x[1+wk]||"",k=m.id+"|"+day+"|"+x[1],s=S.sess[k]||{sets:[],rpe:"",d1:"",d2:"",obs:""},q=/^(omitir|pospuestos?)$/i.test(pr.trim()),nm=+((pr.match(/^\s*(\d+)\s*x/i)||[])[1]||0),n=nm||(st?3:1),l=st?last(x[1]):"",K=`data-k="${E(k)}"`;
+h+=`<div class="card${q?" dim":""}"><b>${E(x[1])}</b> <span class="mu">${E(x[0])}</span><div class="rx">${E(pr)}</div>${l?`<div class="hint">${E(l)}</div>`:""}`;
+if(!q){for(let i=0;i<Math.max(n,s.sets.length);i++){const t=s.sets[i]||{};h+=st?`<div class="set"><span>${i+1}</span><input type="number" inputmode="decimal" placeholder="kg" value="${E(t.k)}" ${K} data-f="k" data-i="${i}"><input type="number" inputmode="numeric" placeholder="reps" value="${E(t.r)}" ${K} data-f="r" data-i="${i}"><input type="checkbox" ${t.ok?"checked":""} ${K} data-f="ok" data-i="${i}"></div>`:`<label class="set"><input type="checkbox" ${t.ok?"checked":""} ${K} data-f="ok" data-i="${i}"> ${nm>1?"Serie "+(i+1):"Hecho"}</label>`}
+if(st)h+=`<div class="row"><input type="number" placeholder="RPE" value="${E(s.rpe)}" ${K} data-f="rpe"><input type="number" placeholder="Dolor" value="${E(s.d1)}" ${K} data-f="d1"><input type="number" placeholder="24-48 h" value="${E(s.d2)}" ${K} data-f="d2"></div>`;
+h+=`<input class="w" placeholder="Observaciones" value="${E(s.obs)}" ${K} data-f="obs">`}
+if(x[6])h+=`<details class="rl"${showRules?" open":""}><summary>Regla de carga y seguridad</summary><div>${E(x[6])}</div></details>`;h+="</div>"});
+return h}
+const calc=e=>{const f=S.foods.find(x=>x.n===e.f);if(!f)return null;const r=e.q/f.b;return{k:f.k*r,p:f.p*r,c:f.c*r,g:f.g*r,s:(f.s||0)*r,u:f.u}};
+function rN(){const L=S.eat.map((e,i)=>({...e,i})).filter(e=>e.d===day),T={k:0,p:0,c:0,g:0,s:0};L.forEach(e=>{const c=calc(e);if(c)for(const z in T)T[z]+=c[z]});
+let h=`<h1>Nutrición</h1><div class="row"><input type="date" id="day" value="${day}"></div><div class="tot">${[["k","kcal"],["p","Prot g"],["c","Carbo g"],["g","Grasa g"],["s","Azúcar g"]].map(([z,n])=>`<div><b>${Math.round(T[z])}</b><span>${n}</span></div>`).join("")}</div>`;
+MEALS.forEach(M=>{const it=L.filter(e=>e.m===M);if(it.length)h+=`<h2>${M}</h2><div class="card">${it.map(e=>{const c=calc(e);return`<div class="it"><span>${E(e.f)} · ${e.q} ${c?c.u:""}${c?"":' <span class="rev">REVISAR</span>'}</span><span>${c?Math.round(c.k)+" kcal":""} <button data-a="del" data-v="${e.i}">×</button></span></div>`}).join("")}</div>`});
+return h+`<h2>Agregar</h2><div class="card"><div class="row"><select id="ml">${MEALS.map(x=>`<option ${x==meal?"selected":""}>${x}</option>`).join("")}</select></div><div class="row"><input id="fd" autocomplete="off" placeholder="Buscar alimento" style="flex:1"><input type="number" id="q" inputmode="decimal" placeholder="Cant."><span id="un" class="mu"></span></div><div id="sg"></div><button class="on w" data-a="add">Agregar al día</button></div>
+<details class="card"><summary>Crear alimento nuevo</summary><div class="row"><input id="cn" placeholder="Nombre" class="w"><input id="cu" placeholder="Unidad (g, ml, unidad)"><input id="cb" type="number" placeholder="Porción base"></div><div class="row"><input id="ck" type="number" placeholder="kcal"><input id="cp" type="number" placeholder="Prot g"><input id="cc" type="number" placeholder="Carbo g"><input id="cg" type="number" placeholder="Grasa g"><input id="cs" type="number" placeholder="Azúcar g"></div><button class="w" data-a="nf">Guardar en la base (${S.foods.length} alimentos)</button></details>`}
+const gd=()=>{const G=cur().guide||[];return G.length?`<h2>Guía de uso</h2><div class="card">${G.map(([t,r])=>`<details class="rl"><summary>${E(t)}</summary><div>${E(r)}</div></details>`).join("")}</div>`:""};
+function rM(){let h=`<h1>Más</h1><h2>Mesociclos</h2>`;S.mesos.forEach(m=>{const n=Object.values(S.sess).filter(e=>e.m===m.id).length;h+=`<div class="card"><b>${E(m.name)}</b> <span class="mu">${n} registros ${m.id===S.act?"· activo":""}</span><div class="row">${m.id===S.act?"":`<button data-a="act" data-v="${m.id}">Activar</button>`}<button data-a="exp" data-v="${m.id}">Exportar Excel</button>${ask===m.id?`<button class="on" data-a="rm" data-v="${m.id}">Confirmar borrado</button>`:`<button data-a="ask" data-v="${m.id}">Borrar</button>`}</div></div>`});
+return h+`<div class="card"><input id="mn" class="w" placeholder="Nombre del nuevo mesociclo"><div class="row"><button data-a="dup">Duplicar el activo</button></div><div class="mu">Importar plan desde Excel (hojas DIA A, B, C y Guía de uso):</div><input type="file" id="fx" accept=".xlsx"></div>
+${gd()}<h2>Datos</h2><div class="card"><div class="row"><button data-a="expall">Exportar todo a Excel</button><button data-a="bak">Respaldo (.json)</button></div><div class="mu">Restaurar respaldo:</div><input type="file" id="fj" accept=".json"></div><p class="mu">Todo se guarda en este teléfono. Exportá un mesociclo antes de borrarlo.</p>`}
+const R=()=>{$("#app").innerHTML={t:rT,n:rN,m:rM}[tab]();document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===tab))};
+function dl(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+function xl(ids,all,name){if(!window.XLSX){toast("Falta la librería Excel: abrí la app con conexión una vez");return}
+const mn=id=>(S.mesos.find(m=>m.id===id)||{}).name,wb=XLSX.utils.book_new(),A=[["Fecha","Mesociclo","Día","Semana","Ejercicio","Serie","Reps","Carga kg","RPE 1-10","Dolor durante 0-10","Dolor 24-48 h 0-10","Observaciones"]];
+Object.values(S.sess).filter(e=>ids.includes(e.m)).sort((a,b)=>a.d.localeCompare(b.d)).forEach(e=>{const ss=e.sets.filter(s=>s.k||s.r||s.ok);(ss.length?ss:[{}]).forEach((s,i)=>A.push([e.d,mn(e.m),e.pl,e.wk,e.ex,ss.length?i+1:"",s.r||"",s.k||"",e.rpe,e.d1,e.d2,e.obs]))});
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(A),"Entrenamientos");
+if(all){const B=[["Fecha","Comida","Alimento","Cantidad","Unidad","kcal","Proteina g","Carbohidratos g","Grasas g","Azucar g"]];S.eat.slice().sort((a,b)=>a.d.localeCompare(b.d)).forEach(e=>{const c=calc(e)||{};B.push([e.d,e.m,e.f,e.q,c.u||"",c.k!=null?+c.k.toFixed(1):"",c.p!=null?+c.p.toFixed(1):"",c.c!=null?+c.c.toFixed(1):"",c.g!=null?+c.g.toFixed(1):"",c.s!=null?+c.s.toFixed(1):""])});
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(B),"Alimentacion real");
+XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["Alimento","Unidad","Porcion base","kcal/base","Proteina g/base","Carbohidratos g/base","Grasas g/base","Azucar g/base"],...S.foods.map(f=>[f.n,f.u,f.b,f.k,f.p,f.c,f.g,f.s??""])]),"Base nutricional")}
+XLSX.writeFile(wb,name+"_"+td()+".xlsx")}
+async function impPlan(f){if(!f)return;if(!window.XLSX){toast("Falta la librería Excel");return}const wb=XLSX.read(await f.arrayBuffer()),plans={},J=n=>wb.Sheets[n]?XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:""}):null;
+for(const p of"ABC"){const r=J("DIA "+p);if(!r){toast("No encontré la hoja DIA "+p);return}plans[p]=r.slice(1).filter(x=>x[0]&&x[1]).map(x=>[0,1,2,3,4,5,6].map(i=>String(x[i]??"")))}
+const hd=J("DIA A")[0],g=(J("Guía de uso")||[]).slice(1).filter(x=>x[0]).map(x=>[String(x[0]),String(x[1]||"")]),id=++S.seq;
+S.mesos.push({id,name:$("#mn").value||"Mesociclo "+(S.mesos.length+1),plans,wl:hd.slice(2,6).map(String),guide:g});S.act=id;suggest();save();toast("Mesociclo importado y activado");R()}
+async function impJson(f){if(!f)return;try{const d=JSON.parse(await f.text());if(!d.mesos)throw 0;S=d;save();suggest();toast("Respaldo restaurado");R()}catch(e){toast("Archivo de respaldo no válido")}}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-a]");if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+if(a==="pick"){const f=S.foods[+v];$("#fd").value=f.n;$("#sg").innerHTML="";$("#un").textContent="en "+f.u+" (base "+f.b+")";$("#q").focus();return}if(a==="tab"){tab=v;ask=0}else if(a==="plan"){plan=v;wk=wkFor(v)}else if(a==="wk")wk=+v;else if(a==="rules")showRules=!showRules;
+else if(a==="add"){const f=S.foods.find(x=>x.n.toLowerCase()===$("#fd").value.trim().toLowerCase()),q=+$("#q").value;if(!f||!q){toast("Elegí un alimento de la lista y una cantidad");return}S.eat.push({d:day,m:meal,f:f.n,q});save()}
+else if(a==="del"){S.eat.splice(+v,1);save()}
+else if(a==="nf"){const n=$("#cn").value.trim(),g=i=>+$(i).value||0;if(!n||!g("#cb")||!g("#ck")){toast("Completá nombre, porción base y kcal");return}S.foods.push({n,u:$("#cu").value||"g",b:g("#cb"),k:g("#ck"),p:g("#cp"),c:g("#cc"),g:g("#cg"),s:$("#cs").value===""?null:g("#cs")});save();toast("Alimento agregado")}
+else if(a==="act"){S.act=+v;suggest();save()}else if(a==="ask")ask=+v;
+else if(a==="rm"){if(S.mesos.length<2){toast("Tiene que quedar al menos un mesociclo");ask=0}else{S.mesos=S.mesos.filter(m=>m.id!==+v);for(const k in S.sess)if(S.sess[k].m===+v)delete S.sess[k];if(S.act===+v)S.act=S.mesos[0].id;ask=0;suggest();save();toast("Mesociclo borrado")}}
+else if(a==="dup"){const m=cur(),id=++S.seq;S.mesos.push({id,name:$("#mn").value||m.name+" (copia)",plans:JSON.parse(JSON.stringify(m.plans)),wl:m.wl,guide:m.guide});S.act=id;save()}
+else if(a==="exp"){xl([+v],false,"entrenamientos_"+S.mesos.find(m=>m.id===+v).name.replace(/\W+/g,"_"));return}
+else if(a==="expall"){xl(S.mesos.map(m=>m.id),true,"registro_integral");return}
+else if(a==="bak"){dl(new Blob([JSON.stringify(S)],{type:"application/json"}),"respaldo_entreno_"+td()+".json");return}
+R()});
+document.addEventListener("change",ev=>{const el=ev.target,d=el.dataset;
+if(d.k){const e=ent(d.k);if(d.f==="k"||d.f==="r"||d.f==="ok"){const i=+d.i;while(e.sets.length<=i)e.sets.push({k:"",r:"",ok:false});e.sets[i][d.f]=d.f==="ok"?el.checked:el.value}else e[d.f]=el.value;save()}
+else if(el.id==="day"){day=el.value||td();R()}else if(el.id==="ml")meal=el.value;else if(el.id==="fx")impPlan(el.files[0]);else if(el.id==="fj")impJson(el.files[0])});
+function sug(){const v=$("#fd").value.trim().toLowerCase(),rec=[...new Set(S.eat.slice().reverse().map(e=>e.f))].map(n=>S.foods.find(f=>f.n===n)).filter(Boolean);
+let L=v?S.foods.filter(f=>f.n.toLowerCase().includes(v)):[...rec,...S.foods.filter(f=>!rec.includes(f))];
+$("#sg").innerHTML=L.slice(0,8).map(f=>`<button class="w" style="text-align:left;margin:2px 0" data-a="pick" data-v="${S.foods.indexOf(f)}">${E(f.n)} <span class="mu">${E(f.u)}</span></button>`).join("")||'<div class="mu">Sin resultados: creá el alimento abajo</div>'}
+document.addEventListener("input",ev=>{if(ev.target.id==="fd"){const f=S.foods.find(x=>x.n.toLowerCase()===ev.target.value.trim().toLowerCase());$("#un").textContent=f?"en "+f.u+" (base "+f.b+")":"";sug()}});
+document.addEventListener("focusin",ev=>{if(ev.target.id==="fd")sug()});
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+R();
+</script></body></html>
